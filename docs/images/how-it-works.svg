@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect width="900" height="300" fill="#ffffff"/>
+
+  <rect x="20" y="40" width="200" height="80" rx="6" fill="#fdf0e6" stroke="#d9632d" stroke-width="2"/>
+  <text x="120" y="75" text-anchor="middle" font-weight="bold" fill="#222">Burp + extension</text>
+  <text x="120" y="98" text-anchor="middle" fill="#444">changes one value</text>
+
+  <rect x="350" y="40" width="200" height="80" rx="6" fill="#eef2f7" stroke="#4a6785" stroke-width="2"/>
+  <text x="450" y="75" text-anchor="middle" font-weight="bold" fill="#222">Web application</text>
+  <text x="450" y="98" text-anchor="middle" fill="#444">builds a URL from it</text>
+
+  <rect x="680" y="40" width="200" height="80" rx="6" fill="#eef2f7" stroke="#4a6785" stroke-width="2"/>
+  <text x="780" y="75" text-anchor="middle" font-weight="bold" fill="#222">Internal REST API</text>
+  <text x="780" y="98" text-anchor="middle" fill="#444">resolves the path</text>
+
+  <line x1="222" y1="66" x2="346" y2="66" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="346" y1="96" x2="222" y2="96" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="552" y1="66" x2="676" y2="66" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="676" y1="96" x2="552" y2="96" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+
+  <g font-family="Consolas, Menlo, monospace" font-size="14" fill="#222">
+    <text x="20" y="170" font-weight="bold">sent value</text>
+    <text x="300" y="170" font-weight="bold">path requested internally</text>
+    <text x="680" y="170" font-weight="bold">answer</text>
+    <line x1="20" y1="180" x2="880" y2="180" stroke="#bbb"/>
+    <text x="20" y="205">administrator</text>
+    <text x="300" y="205">/users/administrator/field/email</text>
+    <text x="680" y="205">normal</text>
+    <text x="20" y="230">./administrator</text>
+    <text x="300" y="230">/users/administrator/field/email</text>
+    <text x="680" y="230">normal</text>
+    <text x="20" y="255">.zq/administrator</text>
+    <text x="300" y="255">/users/.zq/administrator/field/email</text>
+    <text x="680" y="255">different</text>
+    <text x="20" y="280">administrator%23</text>
+    <text x="300" y="280">/users/administrator</text>
+    <text x="680" y="280">different</text>
+  </g>
+</svg>
