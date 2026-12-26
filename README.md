@@ -1,91 +1,96 @@
-# REST Path Pollution Finder
+<p align="center">
+  <img src="docs/images/logo.png" alt="REST Path Pollution Finder logo" width="140">
+</p>
 
-A Burp Suite extension that finds parameters whose value ends up in the **path** of a request
-that the server makes to an internal REST API.
+<h1 align="center">REST Path Pollution Finder</h1>
 
-A password reset form sends `username=administrator`. Behind it, the application calls
-`GET /api/v1/users/administrator/field/email`. If the value is not encoded, `../` and `#` change
-which internal endpoint is called. This is easy to miss by hand, because the request you can see
-has no path parameter at all.
+<p align="center">A Burp extension for spotting parameters that end up inside the path of a server-side API call.</p>
 
-![Results tab](docs/images/results-tab.png)
+Say a password reset form sends `username=administrator`, and behind the scenes the app does this:
 
-## How it works
+    GET /api/v1/users/administrator/field/email
+
+If the value goes in unencoded, you can steer that internal request with `../` and `#`. The annoying
+part is that nothing in the request you see hints at a path, so it's easy to walk right past it.
+
+This extension pokes at each parameter and tells you if it behaves like it's sitting in a path.
+
+![Finding on a Web Security Academy lab](docs/images/academy-lab.png)
+
+## Using it
+
+Right-click one or more requests, then
+**Extensions > REST Path Pollution Finder > Check for REST path pollution**.
+
+![Context menu](docs/images/context-menu.png)
+
+Hits show up in the **Path Pollution** tab. Click one to see why it was flagged, plus the request
+and response. In Burp Pro you also get an issue in the site map. **Cancel checks** stops whatever
+is running.
+
+It looks at URL parameters, form body parameters and JSON strings. Anything with `csrf` in its
+name is left alone. If nothing seems to happen, have a look at the extension's Output tab.
+
+## What it actually checks
 
 ![How it works](docs/images/how-it-works.svg)
 
-The extension changes one value at a time and compares the answers.
+- `./x` and `zq/../x` answer like `x`, but `.zq/x` and `zq/..zq/x` don't. Something is resolving
+  dot segments.
+- `x#` and `x?` answer the same, but not like `xzq` or `x!`. Something is cutting the path. This is
+  weaker evidence, so on its own it's marked as tentative.
 
-| Signal | Reported when |
-| --- | --- |
-| Dot segments resolved | `./x` and `zq/../x` behave like `x`, while `.zq/x` and `zq/..zq/x` do not |
-| Path truncation (tentative) | `x#` and `x?` behave alike, but unlike `xzq` and `x!` |
+Each signal has to show up twice before it counts. The original request is also sent three times
+up front, to learn which parts of the response change by themselves. Reflected input is ignored,
+and the status code, body and `Location` header are compared.
 
-Each signal has to reproduce twice. Before testing, the original request is sent three times to
-learn which parts of the response change on their own. Reflected input is ignored, and the status
-code, body and `Location` header are compared.
-
-After a hit, the value is replaced by one to six `../` sequences followed by `#`. The list of
-answers shows where the response changes on the way to the API root.
-
-## Usage
-
-1. Right-click one or more requests and choose
-   **Extensions > REST Path Pollution Finder > Check for REST path pollution**.
-
-   ![Context menu](docs/images/context-menu.png)
-
-2. Findings appear in the **Path Pollution** tab. Select one to see the explanation, the request
-   and the response. In Burp Suite Professional they are also added to the site map as issues.
-3. **Cancel checks** stops the running check and clears the queue.
-
-URL parameters, form body parameters and JSON strings are checked. Parameters with `csrf` in
-their name are left alone. Progress is written to the extension's Output tab.
+On a hit, the value gets swapped for `../#`, `../../#` and so on, up to six levels, and you get the
+list of answers. The level where the answer changes is often where you've climbed out of the API.
+That's a good place to start looking for `openapi.json`.
 
 ## Try it
 
-`demo/demo_server.py` is a small vulnerable server that only listens on `127.0.0.1`.
+There's a small vulnerable server in `demo/`. It only listens on `127.0.0.1`.
 
     python3 demo/demo_server.py
 
-The commands at the top of that file send three vulnerable requests and one safe request
-through Burp. Select them in the Proxy history and run the check.
+The comments at the top of the file have four `curl` commands (three vulnerable, one safe). Send
+them through Burp, select them in the Proxy history and run the check.
 
-The Web Security Academy lab
+![Results for the demo server](docs/images/results-tab.png)
+
+If you'd rather use a real target that's meant to be broken, the Web Security Academy lab
 [Exploiting server-side parameter pollution in a REST URL](https://portswigger.net/web-security/api-testing/server-side-parameter-pollution/lab-exploiting-server-side-parameter-pollution-in-rest-url)
-is a good target. On its password reset request the extension reports `username`, and the depth
-list shows the response changing at the fourth `../`, which is where the API root is left.
+works well. The extension flags `username` on the password reset request, and the answer changes
+at the fourth `../`.
 
-![Finding on the Academy lab](docs/images/academy-lab.png)
+## Heads up
 
-## Related extensions
+- A check sends about 25 requests per parameter. If the request sends mail or creates something,
+  it'll do that every time.
+- Only point it at things you're allowed to test.
 
-Backslash Powered Scanner looks for suspicious input transformations in general and can detect
-query parameter pollution. This extension concentrates on the REST path case: dot segment
-resolution, path truncation and finding the API root. The prototype pollution extensions deal
-with a different vulnerability, JavaScript object prototypes.
+What it won't catch:
 
-## Caution
+- values that are already part of the URL path
+- apps that need a fresh one-time token on every request
+- blind cases, where the response never changes
 
-A check re-sends the request about 25 times per parameter. Requests that change state, for
-example by sending e-mail or creating an order, will do so every time. Only test systems you
-are authorised to test.
+## Don't other extensions do this?
 
-## Limitations
-
-- Values that are already segments of the URL path are not checked.
-- A token that must change with every request will make the check report unstable responses or
-  no effect.
-- Blind cases, where the response never changes, are not detected.
+Backslash Powered Scanner is great at general weird-input handling and does check for query
+parameter pollution, so run it too. This one only cares about the REST path case and also maps the
+way up to the API root. The prototype pollution extensions are about something else entirely
+(JavaScript object prototypes).
 
 ## Build
 
-JDK 17 or newer is required. The Gradle wrapper downloads everything else.
+You need JDK 17 or newer. The Gradle wrapper fetches the rest.
 
     ./gradlew build
 
-Load `build/libs/rest-path-pollution-finder.jar` under **Extensions > Installed > Add**.
+Then add `build/libs/rest-path-pollution-finder.jar` under **Extensions > Installed > Add**.
 
-## Author
+---
 
-Ilteris Kaan Pehlivan. Released under the [MIT License](LICENSE).
+Made by [Ilteris Kaan Pehlivan](https://github.com/ikpehlivan). MIT licensed.
