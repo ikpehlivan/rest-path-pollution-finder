@@ -28,6 +28,9 @@ Hits show up in the **Path Pollution** tab. Click one to see why it was flagged,
 and response. In Burp Pro you also get an issue in the site map. **Cancel checks** stops whatever
 is running.
 
+Burp Pro also runs it as part of an active scan, one insertion point at a time. Community has no
+scanner, so there you start it from the menu.
+
 It looks at URL parameters, form body parameters and JSON strings. Anything with `csrf` in its
 name is left alone. If nothing seems to happen, have a look at the extension's Output tab.
 
