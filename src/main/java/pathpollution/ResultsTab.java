@@ -1,9 +1,11 @@
 package pathpollution;
 
 import burp.api.montoya.MontoyaApi;
+import burp.api.montoya.core.ByteArray;
 import burp.api.montoya.ui.editor.EditorOptions;
 import burp.api.montoya.ui.editor.HttpRequestEditor;
 import burp.api.montoya.ui.editor.HttpResponseEditor;
+import burp.api.montoya.ui.editor.RawEditor;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -12,13 +14,13 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
-import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,9 +43,7 @@ final class ResultsTab {
         plainText.putClientProperty("html.disable", Boolean.TRUE);
         table.setDefaultRenderer(Object.class, plainText);
 
-        JTextArea details = new JTextArea();
-        details.setEditable(false);
-        details.setLineWrap(true);
+        RawEditor details = api.userInterface().createRawEditor(EditorOptions.READ_ONLY, EditorOptions.WRAP_LINES);
         HttpRequestEditor request = api.userInterface().createHttpRequestEditor(EditorOptions.READ_ONLY);
         HttpResponseEditor response = api.userInterface().createHttpResponseEditor(EditorOptions.READ_ONLY);
 
@@ -53,15 +53,15 @@ final class ResultsTab {
                 return;
             }
             Finding finding = findings.get(row);
-            details.setText(finding.description());
-            details.setCaretPosition(0);
+            details.setContents(ByteArray.byteArray(finding.description().getBytes(StandardCharsets.UTF_8)));
             request.setRequest(finding.evidence().request());
             response.setResponse(finding.evidence().response());
         });
 
         JSplitPane messages = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, request.uiComponent(), response.uiComponent());
         messages.setResizeWeight(0.5);
-        JScrollPane detailsPane = new JScrollPane(details);
+        JPanel detailsPane = new JPanel(new BorderLayout());
+        detailsPane.add(details.uiComponent());
         detailsPane.setPreferredSize(new Dimension(800, 250));
         JSplitPane lower = new JSplitPane(JSplitPane.VERTICAL_SPLIT, detailsPane, messages);
         lower.setResizeWeight(0.35);
